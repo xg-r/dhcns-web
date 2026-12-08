@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Photo from '../components/Photo.astro';
+import { p, products } from '../data/pages';
+import type { Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = p[lang].products;
+const list = products[lang];
+const base = lang === 'en' ? '/en' : '';
+---
+<Base lang={lang} title={c.title} description={c.lead}>
+  <PageHead title={c.title} lead={c.lead} />
+
+  <section class="wrap list">
+    <ul>
+      {list.map((it) => (
+        <li class="row">
+          <a href={`${base}/products/${it.id}`}>
+            <Photo id={it.photo} alt={it.name} ratio="4/3" />
+            <div class="row__text">
+              <h2>{it.name}</h2>
+              <p>{it.summary}</p>
+              <ul class="tags">{it.uses.map((u) => <li>{u}</li>)}</ul>
+              <span class="row__more">{c.more}</span>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="can">
+    <div class="wrap">
+      <h2>{c.canTitle}</h2>
+      <dl>
+        {c.can.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .list { padding-block: clamp(56px, 7vw, 96px); }
+  .list > ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--navy); }
+  .row a {
+    display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: clamp(24px, 4vw, 56px); align-items: center;
+    padding: 32px 0; border-bottom: 1px solid var(--line); text-decoration: none;
+  }
+  .row h2 { font-size: var(--fs-lg); color: var(--navy); }
+  .row p { margin-top: 10px; max-width: 42rem; color: var(--ink-2); }
+  .row a:hover h2 { color: var(--film-ink); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .tags li { padding: 4px 10px; border-radius: 2px; background: var(--mist); font-size: var(--fs-sm); color: var(--ink-2); }
+  .row__more { display: inline-block; margin-top: 18px; font-weight: 600; color: var(--navy); text-decoration: underline; text-underline-offset: 4px; }
+
+  .can { padding-block: clamp(56px, 7vw, 96px); background: var(--navy); color: #fff; }
+  .can h2 { font-size: var(--fs-xl); }
+  .can dl { display: grid; grid-template-columns: repeat(5, 1fr); margin: 32px 0 0; border-top: 1px solid rgb(255 255 255 / 0.25); }
+  .can div { padding: 20px 20px 0 0; }
+  .can dt { font-size: var(--fs-sm); color: #9fd3e6; }
+  .can dd { margin: 6px 0 0; font-size: var(--fs-md); font-weight: 650; }
+
+  @media (max-width: 800px) {
+    .row a { grid-template-columns: 1fr; }
+    .can dl { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+  }
+</style>

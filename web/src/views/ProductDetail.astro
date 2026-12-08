@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { p, products } from '../data/pages';
+import type { Lang } from '../data/content';
+
+interface Props { lang: Lang; id: string }
+const { lang, id } = Astro.props;
+const c = p[lang].products;
+const d = c.detail;
+const list = products[lang];
+const it = list.find((x) => x.id === id)!;
+const others = list.filter((x) => x.id !== id);
+const base = lang === 'en' ? '/en' : '';
+---
+<Base lang={lang} title={it.name} description={it.summary}>
+  <section class="pd">
+    <div class="wrap pd__in">
+      <div class="pd__text">
+        <a class="pd__back" href={`${base}/products`}>{d.back}</a>
+        <h1>{it.name}</h1>
+        <p class="pd__summary">{it.summary}</p>
+        <a class="btn btn--primary" href={`${base}/contact?product=${it.id}`}>{d.cta}</a>
+      </div>
+      <Photo id={it.photo} alt={it.name} ratio="4/3" eager />
+    </div>
+  </section>
+
+  <section class="wrap info">
+    <div>
+      <h2>{d.features}</h2>
+      <ul class="checks">{it.features.map((f) => <li>{f}</li>)}</ul>
+    </div>
+    <div>
+      <h2>{d.uses}</h2>
+      <ul class="tags">{it.uses.map((u) => <li>{u}</li>)}</ul>
+      <h2 class="mt">{d.forms}</h2>
+      <p>{it.forms}</p>
+    </div>
+    <div class="spec">
+      <p>{d.spec}</p>
+    </div>
+  </section>
+
+  <section class="others">
+    <div class="wrap">
+      <h2>{d.others}</h2>
+      <ul>
+        {others.map((o) => (
+          <li>
+            <a href={`${base}/products/${o.id}`}>
+              <Photo id={o.photo} alt={o.name} ratio="1/1" />
+              <span>{o.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pd { background: linear-gradient(180deg, #f6f9fb, #e8f0f5); border-bottom: 1px solid var(--line); }
+  .pd__in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(48px, 6vw, 88px); }
+  .pd__back { display: inline-block; margin-bottom: 20px; font-weight: 600; color: var(--ink-2); text-underline-offset: 4px; }
+  .pd__back::before { content: '← '; }
+  .pd h1 { font-size: clamp(2.25rem, 1.2rem + 3vw, 3.75rem); font-weight: 760; letter-spacing: -0.04em; color: var(--navy); }
+  .pd__summary { margin: 20px 0 32px; max-width: 34rem; font-size: var(--fs-md); color: var(--ink-2); }
+
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding-block: clamp(56px, 7vw, 96px); }
+  .info h2 { font-size: var(--fs-md); color: var(--navy); padding-bottom: 12px; border-bottom: 2px solid var(--navy); }
+  .info .mt { margin-top: 32px; }
+  .info p { margin-top: 14px; }
+  .checks { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .checks li { position: relative; padding-left: 26px; }
+  .checks li::before { content: ''; position: absolute; left: 2px; top: 0.55em; width: 12px; height: 7px; border-left: 2px solid var(--film-ink); border-bottom: 2px solid var(--film-ink); transform: rotate(-45deg); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .tags li { padding: 6px 12px; border-radius: 2px; background: var(--mist); color: var(--ink-2); }
+  .spec { grid-column: 1 / -1; padding: 24px 28px; background: var(--mist); border-left: 3px solid var(--film); }
+  .spec p { margin: 0; color: var(--ink); }
+
+  .others { padding-block: clamp(48px, 6vw, 80px); border-top: 1px solid var(--line); }
+  .others h2 { font-size: var(--fs-lg); margin-bottom: 24px; }
+  .others ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .others a { display: grid; gap: 10px; text-decoration: none; font-weight: 600; font-size: var(--fs-sm); }
+  .others a:hover span { color: var(--film-ink); }
+
+  @media (max-width: 900px) {
+    .pd__in, .info { grid-template-columns: 1fr; }
+    .others ul { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>

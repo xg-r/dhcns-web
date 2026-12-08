@@ -24,5 +24,11 @@ export const photos: Record<string, { what: string; tip?: string }> = {
   'prod-export': { what: '수출용 포장 상태(포장된 팔레트 등)' },
   'prod-tape': { what: 'OPP 테이프', tip: '흰 배경' },
   'prod-seat': { what: '차량 시트에 씌운 비닐 커버' },
+  'cert-iso9001': { what: 'ISO 9001 인증서 스캔', tip: '세로, 스캔 또는 정면 촬영' },
+  'cert-iso14001': { what: 'ISO 14001 인증서 스캔', tip: '세로, 스캔 또는 정면 촬영' },
+  'cert-grs': { what: 'GRS 인증서 스캔', tip: '세로' },
+  'award-mobis': { what: '현대모비스 우수업체 상장', tip: '세로' },
+  'award-nice': { what: 'NICE 기술평가 우수기업 인증서', tip: '세로' },
+  'award-tax': { what: '모범납세자 표창장', tip: '세로' },
   'team-01': { what: '직원 단체 사진(선택)' },
 };

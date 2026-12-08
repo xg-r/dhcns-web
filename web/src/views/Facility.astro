@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Photo from '../components/Photo.astro';
+import { p } from '../data/pages';
+import { t, type Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const f = p[lang].facility;
+const h = t[lang];
+---
+<Base lang={lang} title={f.title} description={f.lead}>
+  <PageHead title={f.title} lead={f.lead} nav={f.nav} />
+
+  <!-- 공정: 실제 순서 -->
+  <section id="process" class="sec sec--navy">
+    <div class="wrap">
+      <h2 class="sec__title">{h.processTitle}</h2>
+      <p class="sec__lead">{h.processBody}</p>
+      <ol class="steps">
+        {h.process.map((s, i) => (
+          <li>
+            <Photo id={s.photo} alt={s.name} ratio="4/3" tone="dark" />
+            <span class="steps__no num">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{s.name}</h3>
+            <p>{s.desc}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 설비 -->
+  <section id="equipment" class="sec wrap">
+    <h2 class="sec__title">{f.equipmentTitle}</h2>
+    <p class="sec__lead">{f.equipmentLead}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>{f.equipCols.map((col) => <th scope="col">{col}</th>)}</tr></thead>
+        <tbody>
+          {f.equipment.map((row) => (
+            <tr>{row.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td class:list={{ num: i === 3 }}>{cell}</td>))}</tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>{f.total.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td class="num">{cell}</td>))}</tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- 연구소 -->
+  <section id="lab" class="sec sec--mist">
+    <div class="wrap split">
+      <div>
+        <h2 class="sec__title">{f.labTitle}</h2>
+        <p class="sec__lead">{f.labLead}</p>
+        <dl class="tests">
+          {f.tests.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </div>
+      <Photo id="lab-01" alt={f.labTitle} ratio="4/5" />
+    </div>
+  </section>
+
+  <!-- 물류 -->
+  <section id="logistics" class="sec wrap split">
+    <Photo id="logi-02" alt={f.logisticsTitle} ratio="4/3" />
+    <div>
+      <h2 class="sec__title">{f.logisticsTitle}</h2>
+      <p class="sec__lead">{f.logisticsLead}</p>
+      <dl class="fleet">
+        {f.fleet.map(([k, n, d]) => <div><dt>{k}</dt><dd><b class="num">{n}</b><span>{d}</span></dd></div>)}
+      </dl>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sec { padding-block: clamp(64px, 8vw, 112px); scroll-margin-top: var(--header-h); }
+  .sec--mist { background: var(--mist); }
+  .sec--navy { background: var(--navy); color: #fff; }
+  .sec__title { font-size: var(--fs-xl); }
+  .sec__lead { margin-top: 12px; max-width: 40rem; font-size: var(--fs-md); color: var(--ink-2); }
+  .sec--navy .sec__lead { color: #b5c6d4; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 24px; margin: 48px 0 0; padding: 0; list-style: none; }
+  .steps__no { display: block; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 0.3); font-weight: 700; color: #6cc3e0; }
+  .steps h3 { font-size: var(--fs-md); }
+  .steps p { margin-top: 4px; color: #b5c6d4; }
+
+  .table-wrap { margin-top: 40px; overflow-x: auto; }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; }
+  thead th { padding: 14px 16px; text-align: left; font-size: var(--fs-sm); font-weight: 650; color: #fff; background: var(--navy); }
+  tbody th, tbody td, tfoot th, tfoot td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  tbody th { font-weight: 650; }
+  tbody tr:nth-child(-n + 6) { background: #f4f9fc; }
+  tfoot th, tfoot td { font-weight: 750; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: 0; }
+
+  .split { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(40px, 6vw, 96px); align-items: center; }
+  #logistics.split { grid-template-columns: 1fr 1.2fr; }
+  .tests { margin: 32px 0 0; border-top: 2px solid var(--navy); }
+  .tests div { display: grid; grid-template-columns: 10rem 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .tests dt { font-weight: 700; color: var(--navy); }
+  .tests dd { margin: 0; color: var(--ink-2); }
+  .fleet { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 32px 0 0; }
+  .fleet div { padding: 20px; background: var(--mist); border-top: 3px solid var(--navy); }
+  .fleet dt { font-weight: 650; color: var(--ink-2); }
+  .fleet dd { margin: 6px 0 0; display: grid; gap: 4px; }
+  .fleet b { font-size: 2.25rem; line-height: 1; color: var(--navy); }
+  .fleet span { font-size: var(--fs-sm); color: var(--ink-2); }
+
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: 1fr 1fr; }
+    .split, #logistics.split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .tests div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

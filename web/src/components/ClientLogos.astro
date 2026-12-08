@@ -1,0 +1,79 @@
+---
+// 고객사 로고. variant="marquee"(옆으로 흐름) 또는 "grid"(고정 격자)
+import fs from 'node:fs';
+import path from 'node:path';
+import { clients, type Lang } from '../data/content';
+
+interface Props { lang: Lang; variant?: 'marquee' | 'grid' }
+const { lang, variant = 'marquee' } = Astro.props;
+const dir = path.join(process.cwd(), 'public', 'logos');
+const fileOf = (id: string) => ['svg', 'png', 'webp'].map((e) => `${id}.${e}`).find((f) => fs.existsSync(path.join(dir, f)));
+const ratioOf = (file: string) => {
+  if (!file.endsWith('.svg')) return 3;
+  const m = fs.readFileSync(path.join(dir, file), 'utf8').match(/<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/);
+  return m ? +m[1] / +m[2] : 3;
+};
+// 가로세로 비율이 달라도 눈에 보이는 크기가 비슷하도록 높이를 계산
+const items = clients.map((c) => {
+  const file = fileOf(c.id);
+  const h = Math.round(Math.min(66, Math.max(28, 58 * Math.pow(file ? ratioOf(file) : 3, -0.42))));
+  return { ...c, file, h };
+});
+const copies = variant === 'marquee' ? [0, 1] : [0];
+---
+<div class:list={['logos', `logos--${variant}`]}>
+  {copies.map((copy) => (
+    <ul class="logos__track" aria-hidden={copy === 1 ? 'true' : undefined}>
+      {items.map((c) => (
+        <li>
+          {c.file
+            ? <img src={`/logos/${c.file}`} alt={copy === 0 ? c[lang] : ''} style={`height:${c.h}px`} loading="lazy" />
+            : <span class="logos__name">{c[lang]}</span>}
+        </li>
+      ))}
+    </ul>
+  ))}
+</div>
+
+<style>
+  .logos img { display: block; width: auto; }
+  .logos li { flex: none; display: grid; place-items: center; height: 76px; }
+  .logos__name { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.02em; color: #e4002b; }
+
+  .logos--marquee {
+    --gap: clamp(56px, 6vw, 96px);
+    display: flex;
+    width: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .logos--marquee .logos__track {
+    display: flex; flex: none; align-items: center; gap: var(--gap);
+    margin: 0; padding: 8px var(--gap) 8px 0; list-style: none;
+    animation: marquee 42s linear infinite;
+  }
+  .logos--marquee:hover .logos__track { animation-play-state: paused; }
+  @keyframes marquee { to { transform: translateX(-100%); } }
+
+  .logos--grid .logos__track {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    margin: 0; padding: 0; list-style: none;
+    border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  }
+  .logos--grid li { height: 120px; padding: 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .logos--grid img { max-width: 100%; }
+
+  @media (max-width: 700px) {
+    .logos--marquee { --gap: 40px; }
+    .logos--marquee img { scale: 0.8; }
+    .logos--grid .logos__track { grid-template-columns: repeat(2, 1fr); }
+    .logos--grid li { height: 96px; }
+    .logos--grid img { scale: 0.8; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logos--marquee { flex-wrap: wrap; justify-content: center; -webkit-mask-image: none; mask-image: none; }
+    .logos--marquee .logos__track { flex-wrap: wrap; justify-content: center; animation: none; padding-right: 0; row-gap: 24px; }
+    .logos--marquee .logos__track[aria-hidden] { display: none; }
+  }
+</style>

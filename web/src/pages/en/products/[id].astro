@@ -1,0 +1,9 @@
+---
+import View from '../../../views/ProductDetail.astro';
+import { products } from '../../../data/pages';
+export function getStaticPaths() {
+  return products.en.map((it) => ({ params: { id: it.id } }));
+}
+const { id } = Astro.params;
+---
+<View lang="en" id={id!} />

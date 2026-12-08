@@ -201,7 +201,7 @@ export const t = {
     contactMail: 'Email',
 
     footer: {
-      ceo: 'CEO Kim Ki-seop',
+      ceo: 'CEO Kim Ki Soup',
       biz: '',
       plant1: 'Plant 1 · Head office',
       plant2: 'Plant 2',

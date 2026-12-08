@@ -1,0 +1,147 @@
+---
+// 문의 페이지.
+// 서버가 없는 정적 사이트라 지금은 '메일 앱 열기' 방식으로 보낸다.
+// 폼 전송 서비스(예: Formspree, Web3Forms)나 어드민 API가 생기면 FORM_ENDPOINT 에 주소를 넣으면 그쪽으로 전송된다.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { p, products } from '../data/pages';
+import { company, type Lang } from '../data/content';
+
+const FORM_ENDPOINT = ''; // 예: 'https://formspree.io/f/xxxx'
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = p[lang].contact;
+const f = c.form;
+const list = products[lang];
+const base = lang === 'en' ? '/en' : '';
+const tel = company.phoneIntl.replace(/-/g, '');
+---
+<Base lang={lang} title={c.title} description={c.lead}>
+  <PageHead title={c.title} lead={c.lead} />
+
+  <section class="wrap contact">
+    <form class="form" id="enquiry" action={FORM_ENDPOINT || undefined} method="post" novalidate
+      data-endpoint={FORM_ENDPOINT} data-mailto={company.email} data-sent={f.sent} data-error={f.error} data-lang={lang}>
+      <div class="grid2">
+        <label>{f.company} <em>{f.required}</em><input name="company" required autocomplete="organization" /></label>
+        <label>{f.name} <em>{f.required}</em><input name="name" required autocomplete="name" /></label>
+        <label>{f.phone} <em>{f.required}</em><input name="phone" type="tel" required autocomplete="tel" inputmode="tel" /></label>
+        <label>{f.email} <em>{f.required}</em><input name="email" type="email" required autocomplete="email" /></label>
+      </div>
+      <label>{f.product}
+        <select name="product" id="product">
+          <option value="">{f.productAny}</option>
+          {list.map((it) => <option value={it.id}>{it.name}</option>)}
+        </select>
+      </label>
+      <label>{f.detail}
+        <textarea name="detail" rows="6" placeholder={f.detailHint}></textarea>
+      </label>
+      <fieldset id="catalog">
+        <legend>{f.wants}</legend>
+        <label class="check"><input type="checkbox" name="wants" value={f.sample} /> {f.sample}</label>
+        <label class="check"><input type="checkbox" name="wants" value={f.catalog} id="want-catalog" /> {f.catalog}</label>
+      </fieldset>
+      <label class="check agree">
+        <input type="checkbox" name="agree" required /> {f.agree}
+        <a href={`${base}/privacy`} target="_blank">{f.agreeLink}</a>
+      </label>
+      <p class="form__msg" role="status" aria-live="polite"></p>
+      <button class="btn btn--primary" type="submit">{f.submit}</button>
+    </form>
+
+    <aside class="direct">
+      <h2>{c.direct}</h2>
+      <dl>
+        <div><dt>{c.phoneLabel}</dt><dd><a href={`tel:${tel}`}>{lang === 'en' ? company.phoneIntl : company.phone}</a></dd></div>
+        <div><dt>{c.faxLabel}</dt><dd>{company.fax}</dd></div>
+        <div><dt>{c.mailLabel}</dt><dd><a href={`mailto:${company.email}`}>{company.email}</a></dd></div>
+      </dl>
+      <h2 class="mt">{c.catalogTitle}</h2>
+      <p>{c.catalogBody}</p>
+    </aside>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById('enquiry') as HTMLFormElement;
+  const msg = form.querySelector('.form__msg') as HTMLElement;
+  const params = new URLSearchParams(location.search);
+  // ?product=vci 로 들어오면 제품을 미리 선택
+  const pre = params.get('product');
+  if (pre) (document.getElementById('product') as HTMLSelectElement).value = pre;
+  // #catalog 로 들어오면 카탈로그를 미리 체크
+  if (location.hash === '#catalog') (document.getElementById('want-catalog') as HTMLInputElement).checked = true;
+
+  form.addEventListener('submit', (e) => {
+    const bad = [...form.querySelectorAll<HTMLInputElement>('[required]')].filter((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()) || (el.type === 'email' && !el.validity.valid));
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    if (bad.length) {
+      e.preventDefault();
+      bad.forEach((el) => el.setAttribute('aria-invalid', 'true'));
+      msg.textContent = form.dataset.error!;
+      msg.dataset.state = 'error';
+      bad[0].focus();
+      return;
+    }
+    if (form.dataset.endpoint) return; // 전송 서비스가 설정되어 있으면 그대로 보낸다
+    e.preventDefault();
+    const d = new FormData(form);
+    const sel = form.querySelector('select') as HTMLSelectElement;
+    const ko = form.dataset.lang === 'ko';
+    const lines = [
+      `${ko ? '회사명' : 'Company'}: ${d.get('company')}`,
+      `${ko ? '담당자' : 'Name'}: ${d.get('name')}`,
+      `${ko ? '연락처' : 'Phone'}: ${d.get('phone')}`,
+      `${ko ? '이메일' : 'Email'}: ${d.get('email')}`,
+      `${ko ? '관심 제품' : 'Product'}: ${sel.options[sel.selectedIndex].text}`,
+      `${ko ? '함께 요청' : 'Also send'}: ${d.getAll('wants').join(', ') || '-'}`,
+      '',
+      String(d.get('detail') || ''),
+    ];
+    const subject = `[${ko ? '홈페이지 문의' : 'Website enquiry'}] ${d.get('company')}`;
+    location.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+    msg.textContent = form.dataset.sent!;
+    msg.dataset.state = 'ok';
+  });
+</script>
+
+<style>
+  .contact { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(40px, 6vw, 96px); padding-block: clamp(56px, 7vw, 96px); }
+  .form { display: grid; gap: 20px; align-content: start; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  label { display: grid; gap: 8px; font-weight: 600; }
+  label em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--film-ink); }
+  input:not([type='checkbox']), select, textarea {
+    width: 100%; min-height: 48px; padding: 12px 14px;
+    border: 1px solid #b9c6d1; border-radius: 2px; background: #fff;
+    font: 400 16px/1.5 var(--font); color: var(--ink);
+  }
+  textarea { resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--film); outline-offset: 0; border-color: var(--film); }
+  [aria-invalid='true'] { border-color: #c62828 !important; outline-color: #c62828 !important; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; border: 0; }
+  legend { margin-bottom: 8px; font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .check input { width: 20px; height: 20px; accent-color: var(--navy); }
+  .agree { flex-wrap: wrap; font-size: var(--fs-sm); color: var(--ink-2); }
+  .agree a { color: var(--navy); text-underline-offset: 3px; }
+  .form__msg { min-height: 1.5em; margin: 0; font-size: var(--fs-sm); }
+  .form__msg[data-state='error'] { color: #c62828; }
+  .form__msg[data-state='ok'] { color: var(--film-ink); }
+  .form .btn { justify-self: start; min-width: 200px; }
+
+  .direct { align-self: start; padding: 32px; background: var(--mist); border-top: 3px solid var(--navy); }
+  .direct h2 { font-size: var(--fs-md); color: var(--navy); }
+  .direct .mt { margin-top: 32px; }
+  .direct dl { margin: 16px 0 0; display: grid; gap: 10px; }
+  .direct dl div { display: grid; grid-template-columns: 5rem 1fr; }
+  .direct dt { color: var(--ink-2); }
+  .direct dd { margin: 0; font-weight: 600; }
+  .direct a { color: var(--navy); text-underline-offset: 3px; }
+  .direct p { margin-top: 10px; color: var(--ink-2); font-size: var(--fs-sm); }
+
+  @media (max-width: 900px) { .contact { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+</style>

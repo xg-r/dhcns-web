@@ -1,8 +1,7 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import Photo from './Photo.astro';
 import FilmHero from './FilmHero.astro';
+import ClientLogos from './ClientLogos.astro';
 import { t, clients, company, type Lang } from '../data/content';
 
 interface Props { lang: Lang }
@@ -11,21 +10,7 @@ const c = t[lang];
 const base = lang === 'en' ? '/en' : '';
 const tel = company.phoneIntl.replace(/-/g, '');
 
-const logoDir = path.join(process.cwd(), 'public', 'logos');
-const logoOf = (id: string) => ['svg', 'png', 'webp'].map((e) => `${id}.${e}`).find((f) => fs.existsSync(path.join(logoDir, f)));
-// 로고마다 가로세로 비율이 달라 높이를 다르게 줘서 눈에 보이는 크기를 맞춘다
-const ratioOf = (file: string) => {
-  if (!file.endsWith('.svg')) return 3;
-  const t = fs.readFileSync(path.join(logoDir, file), 'utf8');
-  const m = t.match(/<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/);
-  return m ? +m[1] / +m[2] : 3;
-};
-const logoItems = clients.map((cl) => {
-  const file = logoOf(cl.id);
-  const ratio = file ? ratioOf(file) : 3;
-  const h = Math.round(Math.min(66, Math.max(28, 58 * Math.pow(ratio, -0.42))));
-  return { ...cl, file, h };
-});
+
 const [feature, ...products] = c.products;
 const lines = (s: string) => s.split('\n');
 ---
@@ -37,19 +22,7 @@ const lines = (s: string) => s.split('\n');
   <div class="wrap">
     <h2 id="clients-title">{lines(c.clientsTitle).map((l) => <span class="hero__line">{l}</span>)}</h2>
   </div>
-  <div class="marquee">
-    {[0, 1].map((copy) => (
-      <ul class="marquee__track" aria-hidden={copy === 1 ? 'true' : undefined}>
-        {logoItems.map((cl) => (
-          <li>
-            {cl.file
-              ? <img src={`/logos/${cl.file}`} alt={copy === 0 ? cl[lang] : ''} style={`height:${cl.h}px`} loading="lazy" />
-              : <span class="marquee__name">{cl[lang]}</span>}
-          </li>
-        ))}
-      </ul>
-    ))}
-  </div>
+  <ClientLogos lang={lang} />
 </section>
 
 <!-- 3. 제품 -->
@@ -207,36 +180,6 @@ const lines = (s: string) => s.split('\n');
   /* ============ 고객사 ============ */
   .clients { padding-block: clamp(64px, 7vw, 104px); border-bottom: 1px solid var(--line); overflow: hidden; }
   .clients h2 { font-size: var(--fs-lg); font-weight: 650; line-height: 1.4; margin-bottom: clamp(32px, 4vw, 48px); }
-  .marquee {
-    --gap: clamp(56px, 6vw, 96px);
-    display: flex;
-    width: 100%;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  }
-  .marquee__track {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--gap);
-    margin: 0;
-    padding: 8px var(--gap) 8px 0;
-    list-style: none;
-    animation: marquee 42s linear infinite;
-  }
-  .marquee:hover .marquee__track { animation-play-state: paused; }
-  .marquee__track li { flex: none; display: grid; place-items: center; height: 76px; }
-  @media (max-width: 600px) { .marquee__track img { scale: 0.8; } .marquee { --gap: 40px; } }
-  .marquee__track img { display: block; width: auto; }
-  .marquee__name { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.02em; color: #e4002b; }
-  @keyframes marquee { to { transform: translateX(-100%); } }
-  @media (prefers-reduced-motion: reduce) {
-    .marquee { flex-wrap: wrap; justify-content: center; -webkit-mask-image: none; mask-image: none; }
-    .marquee__track { flex-wrap: wrap; justify-content: center; animation: none; padding-right: 0; row-gap: 24px; }
-    .marquee__track[aria-hidden] { display: none; }
-  }
-
   /* ============ 제품 ============ */
   .products { padding-block: var(--section); }
   .products__grid {
