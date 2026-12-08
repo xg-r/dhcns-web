@@ -1,0 +1,44 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ContactBar from '../components/ContactBar.astro';
+import { t, type Lang } from '../data/content';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description: string;
+}
+const { lang, title, description } = Astro.props;
+const c = t[lang];
+const fullTitle = title ? `${title} | ${c.name}` : `${c.legal}${lang === 'ko' ? ' | 산업용 포장필름·방청필름 제조' : ' | Industrial packaging film manufacturer'}`;
+const altPath = lang === 'ko' ? '/en' + Astro.url.pathname : Astro.url.pathname.replace(/^\/en/, '') || '/';
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b2e4f" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" hreflang={lang === 'ko' ? 'en' : 'ko'} href={altPath} />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+  </head>
+  <body>
+    <a class="skip" href="#main">{c.skip}</a>
+    <Header lang={lang} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <ContactBar lang={lang} />
+  </body>
+</html>

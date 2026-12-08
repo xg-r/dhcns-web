@@ -1,0 +1,38 @@
+---
+// 임시 사진 출처. public/photos-temp/credits.json 을 읽는다. 임시 사진을 모두 교체하면 이 페이지도 비워진다.
+import fs from 'node:fs';
+import path from 'node:path';
+import Base from '../layouts/Base.astro';
+
+const f = path.join(process.cwd(), 'public', 'photos-temp', 'credits.json');
+const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
+const realDir = path.join(process.cwd(), 'public', 'photos');
+const used = all.filter((c: any) => !['jpg', 'jpeg', 'png', 'webp'].some((e) => fs.existsSync(path.join(realDir, `${c.slot}.${e}`))));
+---
+<Base lang="ko" title="사진 출처" description="대흥씨엔에스 홈페이지에 쓰인 사진의 출처와 라이선스">
+  <section class="wrap credits">
+    <h1>사진 출처</h1>
+    {used.length === 0 ? <p>이 사이트의 사진은 모두 대흥씨엔에스가 촬영했습니다.</p> : (
+      <>
+        <p>일부 사진은 Wikimedia Commons의 자유 라이선스 사진을 사용했습니다.</p>
+        <ul>
+          {used.map((c: any) => (
+            <li>
+              <a href={c.page} rel="noopener">{c.title}</a> · {c.by} ·{' '}
+              <a href={c.licenceUrl} rel="license noopener">{c.licence}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </section>
+</Base>
+
+<style>
+  .credits { padding-block: 80px 120px; max-width: 52rem; }
+  .credits h1 { font-size: var(--fs-xl); margin-bottom: 20px; }
+  .credits p { color: var(--ink-2); }
+  .credits ul { margin: 28px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .credits li { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+  .credits a { color: var(--navy); text-underline-offset: 3px; }
+</style>

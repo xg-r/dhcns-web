@@ -1,0 +1,124 @@
+@import url('https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css');
+
+:root {
+  /* 색 */
+  --paper: #ffffff;
+  --mist: #eef2f5;      /* 차가운 회색 바탕 */
+  --line: #d5dde4;
+  --ink: #0e1b26;       /* 본문 */
+  --ink-2: #4a5a68;     /* 보조 문구 */
+  --navy: #0b2e4f;      /* 브랜드 */
+  --film: #3fa7c9;      /* 필름 투명 블루, 포인트 */
+  --film-ink: #1f7d9e;  /* 흰 바탕 위 링크용(대비 4.5 이상) */
+
+  /* 글꼴 */
+  --font: 'Wanted Sans Variable', 'Wanted Sans', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  /* 크기 단계 (1.25 비율) */
+  --fs-sm: 0.875rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.25rem;
+  --fs-lg: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  --fs-xl: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
+  --fs-hero: clamp(2.125rem, 1.2rem + 3.6vw, 4.25rem);
+
+  /* 간격 */
+  --wrap: 1240px;
+  --gutter: clamp(20px, 4vw, 48px);
+  --section: clamp(80px, 9vw, 144px);
+  --header-h: 72px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  line-height: 1.65;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+img { max-width: 100%; }
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--wrap) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+:focus-visible {
+  outline: 2px solid var(--film);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--navy);
+  color: #fff;
+  text-decoration: none;
+}
+.skip:focus { top: 12px; }
+
+/* 버튼 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font: 600 var(--fs-base)/1 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn--primary { background: var(--navy); color: #fff; }
+.btn--primary:hover { background: #0f3d68; }
+.btn--ghost { border-color: currentColor; }
+.btn--ghost:hover { background: rgb(255 255 255 / 0.12); }
+.btn--on-light.btn--ghost:hover { background: var(--mist); }
+.btn--light { background: #fff; color: var(--navy); }
+.btn--light:hover { background: #dff1f8; }
+
+/* 섹션 머리 */
+.sec-head {
+  display: grid;
+  gap: 16px;
+  max-width: 44rem;
+  margin-bottom: clamp(40px, 5vw, 64px);
+}
+.sec-head h2 { font-size: var(--fs-xl); }
+.sec-head p { color: var(--ink-2); font-size: var(--fs-md); line-height: 1.6; }
+
+.num { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

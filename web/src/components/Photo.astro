@@ -1,0 +1,106 @@
+---
+// 사진 자리.
+// 1) public/photos/<id>.(jpg|jpeg|png|webp) 가 있으면 그 사진
+// 2) 없고 public/photos-temp/<id>.jpg (회사소개서에서 가져온 임시 사진)가 있으면 임시 사진 + '임시' 표시
+// 3) 둘 다 없으면 촬영 안내 상자
+import fs from 'node:fs';
+import path from 'node:path';
+import { photos } from '../data/photos';
+
+interface Props {
+  id: string;
+  alt: string;
+  ratio?: string;
+  class?: string;
+  eager?: boolean;
+  tone?: 'light' | 'dark';
+}
+
+const { id, alt, ratio = '4/3', class: cls = '', eager = false, tone = 'light' } = Astro.props;
+const pub = path.join(process.cwd(), 'public');
+const find = (dir: string) =>
+  ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG'].map((e) => `${dir}/${id}.${e}`).find((f) => fs.existsSync(path.join(pub, f)));
+const real = find('photos');
+const temp = real ? null : find('photos-temp');
+const src = real ?? temp;
+const info = photos[id];
+---
+{src ? (
+  <div class={`photo ${temp ? 'photo--temp' : ''} ${cls}`} style={`aspect-ratio:${ratio}`}>
+    <img src={`/${src}`} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    {temp && <span class="photo__tag" title={info?.what}>임시 사진 · {id} 교체</span>}
+  </div>
+) : (
+  <div class={`photo photo--empty photo--${tone} ${cls}`} style={`aspect-ratio:${ratio}`} role="img" aria-label={alt}>
+    <div class="photo__note">
+      <strong>사진 {id}</strong>
+      <span>{info?.what ?? alt}</span>
+      {info?.tip && <small>{info.tip}</small>}
+      <code>public/photos/{id}.jpg</code>
+    </div>
+  </div>
+)}
+
+<style>
+  .photo {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    background: var(--mist);
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* 임시 사진은 해상도가 낮아 살짝 톤을 눌러 둔다 */
+  .photo--temp img { filter: saturate(0.75) contrast(1.05); }
+  .photo__tag {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 2;
+    padding: 4px 8px;
+    border-radius: 2px;
+    background: rgb(255 214 0 / 0.95);
+    color: #1b1b1b;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .photo--empty {
+    display: grid;
+    place-items: center;
+    background-color: var(--mist);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgb(11 46 79 / 0.05) 14px 15px);
+    border: 1px dashed rgb(11 46 79 / 0.28);
+    color: var(--navy);
+    container-type: inline-size;
+  }
+  .photo--dark {
+    background-color: #183a5a;
+    background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgb(255 255 255 / 0.05) 14px 15px);
+    border-color: rgb(255 255 255 / 0.25);
+    color: #dbe7f0;
+  }
+  .photo__note {
+    display: grid;
+    gap: 4px;
+    max-width: 30ch;
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .photo__note strong { font-size: 15px; font-weight: 650; }
+  .photo__note small { opacity: 0.75; font-size: 13px; }
+  .photo__note code { margin-top: 6px; font: 500 12px/1.3 var(--font); opacity: 0.65; }
+  @container (max-width: 220px) {
+    .photo__note { padding: 10px; font-size: 12px; gap: 2px; }
+    .photo__note strong { font-size: 13px; }
+    .photo__note small, .photo__note code { display: none; }
+  }
+</style>

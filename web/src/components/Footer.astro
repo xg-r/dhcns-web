@@ -1,0 +1,80 @@
+---
+import Logo from './Logo.astro';
+import { t, company, type Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t[lang];
+const f = c.footer;
+const tel = lang === 'en' ? company.phoneIntl : company.phone;
+---
+<footer class="ftr">
+  <div class="wrap ftr__in">
+    <div class="ftr__brand">
+      <Logo lang={lang} invert />
+      <p>{c.legal}<br />{f.ceo}</p>
+    </div>
+
+    <dl class="ftr__info">
+      <div>
+        <dt>{f.plant1}</dt>
+        <dd>{c.address}</dd>
+      </div>
+      <div>
+        <dt>{f.plant2}</dt>
+        <dd>{f.plant2Addr}</dd>
+      </div>
+      <div>
+        <dt>{lang === 'en' ? 'Contact' : '연락처'}</dt>
+        <dd>
+          Tel <a href={`tel:${company.phoneIntl.replace(/-/g, '')}`}>{tel}</a> · Fax {company.fax}<br />
+          <a href={`mailto:${company.email}`}>{company.email}</a>
+        </dd>
+      </div>
+    </dl>
+  </div>
+  <div class="wrap ftr__bottom">
+    <span>© {new Date().getFullYear()} {c.legal}</span>
+    <span class="ftr__links">
+      <a href={lang === 'en' ? '/en/privacy' : '/privacy'}>{f.privacy}</a>
+      <a href="/credits">{lang === 'en' ? 'Photo credits' : '사진 출처'}</a>
+    </span>
+  </div>
+</footer>
+
+<style>
+  .ftr {
+    background: var(--navy);
+    color: #c9d6e1;
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+  .ftr__in {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 48px;
+    padding-block: 64px 48px;
+  }
+  .ftr__brand { display: grid; gap: 20px; align-content: start; }
+  .ftr__info {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    margin: 0;
+  }
+  .ftr__info dt { margin-bottom: 6px; color: #fff; font-weight: 600; }
+  .ftr__info dd { margin: 0; }
+  .ftr a { color: #fff; text-underline-offset: 3px; }
+  .ftr__links { display: flex; gap: 20px; }
+  .ftr__bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 20px 28px;
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+  }
+  @media (max-width: 900px) {
+    .ftr__in, .ftr__info { grid-template-columns: 1fr; gap: 28px; }
+    .ftr__bottom { flex-direction: column; }
+  }
+</style>

@@ -1,0 +1,17 @@
+# 의존성·빌드 결과
+node_modules/
+dist/
+.astro/
+
+# OS
+.DS_Store
+
+# 내부 자료 (공개 저장소에 올리지 않음)
+*.pptx
+*.ppt
+*.pdf
+
+# 로컬 도구 설정
+.agents/
+.claude/
+skills-lock.json

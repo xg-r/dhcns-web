@@ -1,0 +1,98 @@
+---
+// 화면 아래에 늘 떠 있는 문의 바 (문의 페이지에서는 숨김)
+import { t, company, type Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t[lang];
+const b = c.contactBar;
+const base = lang === 'en' ? '/en' : '';
+const onContact = /\/contact\/?$/.test(Astro.url.pathname);
+const tel = company.phoneIntl.replace(/-/g, '');
+---
+{!onContact && (
+  <aside class="cbar" aria-label={b.title}>
+    <div class="cbar__text">
+      <p class="cbar__title">{b.title}</p>
+      <p class="cbar__desc">{b.desc}</p>
+    </div>
+    <div class="cbar__actions">
+      <a class="cbar__call" href={`tel:${tel}`}>
+        <span class="cbar__call-label">{b.call}</span>
+        <span class="cbar__call-num num">{lang === 'en' ? company.phoneIntl : company.phone}</span>
+      </a>
+      <a class="cbar__btn" href={`${base}/contact`}>{b.button}</a>
+    </div>
+  </aside>
+)}
+
+<style>
+  .cbar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: min(880px, calc(100% - 32px));
+    padding: 14px 14px 14px 28px;
+    border-radius: 6px;
+    background: rgb(11 46 79 / 0.92);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 12px 32px -12px rgb(6 24 42 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    color: #fff;
+    transform: translateX(-50%);
+    animation: cbar-in 0.6s 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .cbar__text { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+  .cbar__title { font-weight: 700; white-space: nowrap; }
+  .cbar__desc { font-size: var(--fs-sm); color: #b9cbd9; }
+  .cbar__actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .cbar__call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .cbar__call-label { display: none; }
+  .cbar__call:hover .cbar__call-num { text-decoration: underline; text-underline-offset: 3px; }
+  .cbar__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--navy);
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  .cbar__btn:hover { background: #dff1f8; }
+  .cbar a:focus-visible { outline-color: #9fd3e6; }
+
+  @keyframes cbar-in {
+    from { opacity: 0; transform: translate(-50%, 24px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  @media (max-width: 760px) {
+    .cbar { bottom: 12px; padding: 10px 10px 10px 18px; gap: 12px; }
+    .cbar__desc { display: none; }
+    .cbar__call { padding: 0 10px; }
+    .cbar__call-num { display: none; }
+    .cbar__call-label { display: inline; }
+    .cbar__btn { padding: 0 16px; }
+  }
+
+  /* 바에 가려지지 않도록 페이지 끝에 여백 */
+  :global(body) { padding-bottom: 96px; }
+  @media (max-width: 760px) { :global(body) { padding-bottom: 80px; } }
+</style>

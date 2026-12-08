@@ -1,0 +1,114 @@
+---
+import Logo from './Logo.astro';
+import { t, type Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t[lang];
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const contactHref = lang === 'en' ? '/en/contact' : '/contact';
+---
+<header class="hdr">
+  <div class="wrap hdr__in">
+    <Logo lang={lang} />
+
+    <nav class="hdr__nav" aria-label={lang === 'en' ? 'Main' : '주 메뉴'}>
+      <ul>
+        {c.nav.map((n) => (
+          <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="hdr__side">
+      <a class="hdr__lang" href={c.langSwitch.href} hreflang={lang === 'en' ? 'ko' : 'en'}>{c.langSwitch.label}</a>
+      <a class="btn btn--primary hdr__cta" href={contactHref}>{c.cta}</a>
+    </div>
+
+    <details class="hdr__mobile">
+      <summary aria-label={c.menu}>
+        <span></span><span></span>
+      </summary>
+      <div class="hdr__sheet">
+        <ul>
+          {c.nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+          <li><a href={contactHref}>{c.cta}</a></li>
+        </ul>
+        <a class="hdr__lang" href={c.langSwitch.href}>{c.langSwitch.label}</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<style>
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgb(255 255 255 / 0.92);
+    backdrop-filter: saturate(1.4) blur(12px);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .hdr__in {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    height: var(--header-h);
+  }
+  .hdr__nav { margin-right: auto; }
+  .hdr__nav ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .hdr__nav a {
+    display: block;
+    padding: 10px 14px;
+    font-weight: 550;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .hdr__nav a:hover, .hdr__nav a[aria-current='page'] { color: var(--navy); box-shadow: inset 0 -2px 0 var(--film); }
+  .hdr__side { display: flex; align-items: center; gap: 20px; }
+  .hdr__lang { font-size: var(--fs-sm); font-weight: 550; color: var(--ink-2); text-decoration: none; }
+  .hdr__lang:hover { color: var(--navy); text-decoration: underline; }
+  .hdr__cta { min-height: 42px; padding: 0 18px; font-size: 15px; }
+
+  .hdr__mobile { display: none; }
+
+  @media (max-width: 900px) {
+    .hdr__nav, .hdr__side { display: none; }
+    .hdr__in { justify-content: space-between; }
+    .hdr__mobile { display: block; }
+    .hdr__mobile summary {
+      display: grid;
+      align-content: center;
+      gap: 7px;
+      width: 44px;
+      height: 44px;
+      padding: 0 10px;
+      list-style: none;
+      cursor: pointer;
+    }
+    .hdr__mobile summary::-webkit-details-marker { display: none; }
+    .hdr__mobile summary span { height: 2px; background: var(--navy); transition: transform 0.2s; }
+    .hdr__mobile[open] summary span:first-child { transform: translateY(4.5px) rotate(45deg); }
+    .hdr__mobile[open] summary span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+    .hdr__sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: var(--header-h);
+      height: calc(100dvh - var(--header-h));
+      padding: 24px var(--gutter);
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+    }
+    .hdr__sheet ul { margin: 0 0 24px; padding: 0; list-style: none; }
+    .hdr__sheet li a {
+      display: block;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: var(--fs-md);
+      font-weight: 600;
+      text-decoration: none;
+    }
+  }
+</style>

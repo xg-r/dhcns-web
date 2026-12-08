@@ -1,0 +1,211 @@
+---
+// 첫 화면: 반투명 PE 필름 띠가 천천히 흐르는 배경 (WebGL로 직접 그림, 저작권 걱정 없음)
+// public/video/hero.mp4 (+ 선택: hero.webm, hero-poster.jpg) 가 있으면 그 영상을 대신 쓴다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { t, type Lang } from '../data/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t[lang];
+const base = lang === 'en' ? '/en' : '';
+const vdir = path.join(process.cwd(), 'public', 'video');
+const has = (f: string) => fs.existsSync(path.join(vdir, f));
+const video = has('hero.mp4');
+const [l1, l2] = c.hero.title.split('\n');
+---
+<section class="fh">
+  {video ? (
+    <video class="fh__bg" autoplay muted loop playsinline poster={has('hero-poster.jpg') ? '/video/hero-poster.jpg' : undefined} aria-hidden="true">
+      {has('hero.webm') && <source src="/video/hero.webm" type="video/webm" />}
+      <source src="/video/hero.mp4" type="video/mp4" />
+    </video>
+  ) : (
+    <canvas class="fh__bg" id="film-canvas" aria-hidden="true"></canvas>
+  )}
+  <div class="fh__veil" aria-hidden="true"></div>
+
+  <div class="wrap fh__copy">
+    <h1><span>{l1}</span><span>{l2}</span></h1>
+    <p>{c.hero.body}</p>
+    <div class="fh__cta">
+      <a class="btn btn--primary" href={`${base}/contact`}>{c.cta}</a>
+      <a class="btn btn--ghost btn--on-light" href={`${base}/contact#catalog`}>{c.catalog}</a>
+    </div>
+  </div>
+
+  <div class="fh__facts" aria-label={lang === 'en' ? 'At a glance' : '한눈에 보는 대흥'}>
+    <ul class="wrap">
+      {c.facts.map((f) => (
+        <li>
+          <p class="fh__value num">{f.value}<span>{f.unit}</span></p>
+          <p class="fh__label">{f.label}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  const canvas = document.getElementById('film-canvas') as HTMLCanvasElement | null;
+  if (canvas) start(canvas);
+
+  function start(cv: HTMLCanvasElement) {
+    const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    if (!gl) { cv.classList.add('is-fallback'); return; }
+
+    const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+    // 겹쳐 흐르는 반투명 필름 띠. 띠 안의 가는 결은 접힌 필름의 광택.
+    const fs = `
+      precision highp float;
+      uniform vec2 r; uniform float t;
+      vec3 pal(float k){
+        vec3 a = vec3(0.043, 0.180, 0.310);   // navy
+        vec3 b = vec3(0.170, 0.420, 0.780);   // blue
+        vec3 c = vec3(0.247, 0.655, 0.788);   // film
+        vec3 d = vec3(0.860, 0.935, 0.975);   // pale
+        k = clamp(k, 0.0, 1.0);
+        if (k < 0.33) return mix(a, b, k / 0.33);
+        if (k < 0.66) return mix(b, c, (k - 0.33) / 0.33);
+        return mix(c, d, (k - 0.66) / 0.34);
+      }
+      void main(){
+        vec2 uv = gl_FragCoord.xy / r;
+        float asp = r.x / r.y;
+        vec2 q = vec2(uv.x * asp, uv.y);
+        vec3 col = mix(vec3(0.965, 0.975, 0.985), vec3(0.900, 0.940, 0.965), uv.y);
+        for (int i = 0; i < 9; i++) {
+          float fi = float(i);
+          float ph = fi * 1.73;
+          float x = q.x;
+          float cen = -0.35 + fi * 0.085
+                    + 0.62 * (x / asp)
+                    + 0.075 * sin(x * 1.25 + t * 0.22 + ph)
+                    + 0.035 * sin(x * 2.6 - t * 0.17 + ph * 1.3);
+          float d = q.y - cen;
+          float w = 0.045 + 0.028 * sin(fi * 2.1 + t * 0.15);
+          float band = exp(-(d * d) / (w * w));
+          float grain = 0.5 + 0.5 * sin(d / w * 10.0 + x * 2.4 + t * 0.5 + ph);
+          float spec = pow(band, 7.0) * (0.55 + 0.45 * grain);
+          vec3 c = pal(fract(fi * 0.381 + 0.15) * 0.85);
+          col = mix(col, c, band * 0.68);
+          col += spec * 0.32;
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }`;
+
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s);
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.classList.add('is-fallback'); return; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uR = gl.getUniformLocation(prog, 'r');
+    const uT = gl.getUniformLocation(prog, 't');
+
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.75; // 부드러운 그림이라 해상도를 낮춰도 티가 안 난다
+    const resize = () => {
+      const w = Math.round(cv.clientWidth * scale), h = Math.round(cv.clientHeight * scale);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+    };
+    const draw = (sec: number) => { resize(); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, sec); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = true, raf = 0, t0 = performance.now();
+    const loop = (now: number) => { draw(8 + (now - t0) / 1000); raf = requestAnimationFrame(loop); };
+    const run = () => { cancelAnimationFrame(raf); if (still.matches) draw(8); else if (visible && !document.hidden) raf = requestAnimationFrame(loop); };
+
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(cv);
+    document.addEventListener('visibilitychange', run);
+    still.addEventListener('change', run);
+    window.addEventListener('resize', () => draw(8 + (performance.now() - t0) / 1000));
+    run();
+  }
+</script>
+
+<style>
+  .fh {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    /* 아래 문의 바(약 96px)에 숫자 띠가 가리지 않게 */
+    min-height: max(560px, min(calc(100svh - var(--header-h) - 96px), 860px));
+    overflow: hidden;
+    background: linear-gradient(180deg, #f6f9fb, #e3edf4);
+  }
+  .fh__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fh__bg.is-fallback { background: linear-gradient(115deg, #f6f9fb 30%, #cfe6f1 55%, #6fb7d6 75%, #0b2e4f 100%); }
+  /* 글씨 쪽만 살짝 밝게 */
+  .fh__veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(248 251 253 / 0.92) 0%, rgb(248 251 253 / 0.7) 34%, rgb(248 251 253 / 0) 62%);
+  }
+  .fh__copy {
+    position: relative;
+    align-self: center;
+    padding-block: clamp(64px, 8vw, 112px) 48px;
+  }
+  .fh h1 {
+    font-size: clamp(3.25rem, 1rem + 7.2vw, 7.5rem);
+    font-weight: 780;
+    line-height: 1.04;
+    letter-spacing: -0.05em;
+    color: var(--navy);
+  }
+  .fh h1 span { display: block; animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .fh h1 span:nth-child(2) { animation-delay: 0.12s; }
+  .fh__copy > p {
+    max-width: 36rem;
+    margin-top: 28px;
+    font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem);
+    font-weight: 550;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: #2a3f55;
+    animation: rise 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .fh__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; animation: rise 0.9s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .fh__cta .btn--ghost { color: var(--navy); background: rgb(255 255 255 / 0.5); }
+
+  /* 반투명 필름 한 장 위의 숫자 */
+  .fh__facts {
+    position: relative;
+    background: rgb(255 255 255 / 0.55);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    border-top: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow: inset 0 1px 0 rgb(63 167 201 / 0.35);
+  }
+  .fh__facts ul { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 auto; padding-block: 26px 30px; list-style: none; }
+  .fh__facts li { padding: 0 24px; border-left: 1px solid rgb(11 46 79 / 0.14); }
+  .fh__facts li:first-child { padding-left: 0; border-left: 0; }
+  .fh__value { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--navy); }
+  .fh__value span { margin-left: 3px; font-size: 0.42em; font-weight: 600; letter-spacing: 0; color: var(--film-ink); }
+  .fh__label { margin-top: 10px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); max-width: 24ch; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 800px) {
+    .fh { min-height: auto; }
+    .fh__veil { background: linear-gradient(180deg, rgb(248 251 253 / 0.88) 0%, rgb(248 251 253 / 0.6) 55%, rgb(248 251 253 / 0.2) 100%); }
+    .fh__facts ul { grid-template-columns: 1fr 1fr; row-gap: 24px; }
+    .fh__facts li:nth-child(3) { padding-left: 0; border-left: 0; }
+  }
+</style>
